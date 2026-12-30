@@ -168,12 +168,43 @@
             color: #888;
             font-size: 0.9rem;
         }
+        .services {
+            margin-bottom: 2.5rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid #e5e5e5;
+        }
+        .services h2 {
+            margin: 0 0 0.75rem;
+            font-size: 1.35rem;
+        }
+        .services ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .services li { margin: 0.35rem 0; }
+        .services a {
+            color: #2563eb;
+            text-decoration: none;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+        .services a:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
 <div class="layout">
     {{template "menu" .}}
     <main class="content">
+        {{if .Services}}
+        <section class="services">
+            <h2>Services</h2>
+            <ul>
+                {{range .Services}}
+                <li><a href="{{.Href}}">{{.Prefix}}</a></li>
+                {{end}}
+            </ul>
+        </section>
+        {{end}}
         {{range .Methods}}
         {{template "method" .}}
         {{end}}

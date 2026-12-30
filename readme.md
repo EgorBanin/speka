@@ -20,3 +20,23 @@ go install github.com/egorbanin/speka@latest
 ```shell
 speka --file example/01.json5 curl --url-path /get
 ```
+
+### html
+
+Команда `html` генерирует HTML-документацию по спеке. Спеку можно передать через `--file` или stdin, результат по умолчанию пишется в stdout:
+
+```
+speka html --file api.json5
+```
+
+Сервисы можно вынести в отдельные файлы через блок `services`. Ключ — URL-префикс, значение — путь к спеке относительно текущего файла:
+
+```json5
+{
+    services: {
+        "/subapi": "subapi.json5"
+    }
+}
+```
+
+Флаг `-r` (`--recursive`) принимает путь к директории. Команда создаёт её, кладёт туда `index.html` для корневой спеки и отдельные HTML-файлы для всех сервисов, на которые есть ссылки.

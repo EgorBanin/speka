@@ -4,7 +4,7 @@
     {{if .Desc}}<p class="speka-desc">{{.Desc}}</p>{{end}}
     <ul>
         {{range .Menu}}
-        <li><a href="#{{.Link}}">{{.Text}}</a></li>
+        <li><a href="{{.Href}}">{{.Text}}</a></li>
         {{end}}
     </ul>
 </nav>

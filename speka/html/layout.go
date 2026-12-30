@@ -3,10 +3,16 @@ package html
 import "github.com/egorbanin/speka/speka"
 
 type layout struct {
-	Name    string
-	Desc    string
-	Menu    menu
-	Methods []methodView
+	Name     string
+	Desc     string
+	Menu     menu
+	Services []serviceView
+	Methods  []methodView
+}
+
+type serviceView struct {
+	Prefix string
+	Href   string
 }
 
 type methodView struct {

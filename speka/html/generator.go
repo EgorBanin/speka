@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"html/template"
 	"io"
+	"path/filepath"
 	"regexp"
 	"sort"
+	"strings"
 
 	"github.com/egorbanin/speka/speka"
 	"github.com/hjson/hjson-go/v4"
@@ -33,6 +35,10 @@ func CreateGenerator() (*Generator, error) {
 }
 
 func (g *Generator) Html(s speka.Speka, w io.Writer) error {
+	return g.html(s, w, defaultServiceLinks(s.Services))
+}
+
+func (g *Generator) html(s speka.Speka, w io.Writer, services []serviceView) error {
 	names := make([]string, 0, len(s.Methods))
 	for name := range s.Methods {
 		names = append(names, name)
@@ -40,7 +46,13 @@ func (g *Generator) Html(s speka.Speka, w io.Writer) error {
 	sort.Strings(names)
 
 	methods := make([]methodView, 0, len(names))
-	menu := make(menu, 0, len(names))
+	menu := make(menu, 0, len(services)+len(names))
+	for _, svc := range services {
+		menu = append(menu, menuItem{
+			Text: svc.Prefix,
+			Href: svc.Href,
+		})
+	}
 	for _, name := range names {
 		m := s.Methods[name]
 		id := methodID(name)
@@ -64,16 +76,44 @@ func (g *Generator) Html(s speka.Speka, w io.Writer) error {
 		})
 		menu = append(menu, menuItem{
 			Text: name,
-			Link: id,
+			Href: "#" + id,
 		})
 	}
 
 	return g.tpl.ExecuteTemplate(w, "layout.html", layout{
-		Name:    s.Name,
-		Desc:    s.Desc,
-		Menu:    menu,
-		Methods: methods,
+		Name:     s.Name,
+		Desc:     s.Desc,
+		Menu:     menu,
+		Services: services,
+		Methods:  methods,
 	})
+}
+
+func defaultServiceLinks(services map[string]string) []serviceView {
+	prefixes := make([]string, 0, len(services))
+	for prefix := range services {
+		prefixes = append(prefixes, prefix)
+	}
+	sort.Strings(prefixes)
+
+	links := make([]serviceView, 0, len(prefixes))
+	for _, prefix := range prefixes {
+		links = append(links, serviceView{
+			Prefix: prefix,
+			Href:   htmlFileName(services[prefix]),
+		})
+	}
+	return links
+}
+
+func htmlFileName(specPath string) string {
+	base := filepath.Base(specPath)
+	ext := filepath.Ext(base)
+	name := strings.TrimSuffix(base, ext)
+	if name == "" {
+		name = "spec"
+	}
+	return name + ".html"
 }
 
 func nodeFields(name, part string, node *hjson.Node) ([]*speka.Property, error) {

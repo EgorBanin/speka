@@ -35,10 +35,10 @@ func CreateGenerator() (*Generator, error) {
 }
 
 func (g *Generator) Html(s speka.Speka, w io.Writer) error {
-	return g.html(s, w, defaultServiceLinks(s.Services))
+	return g.html(s, w, defaultServiceLinks(s.Services), "")
 }
 
-func (g *Generator) html(s speka.Speka, w io.Writer, services []serviceView) error {
+func (g *Generator) html(s speka.Speka, w io.Writer, services []serviceView, prefix string) error {
 	names := make([]string, 0, len(s.Methods))
 	for name := range s.Methods {
 		names = append(names, name)
@@ -55,27 +55,28 @@ func (g *Generator) html(s speka.Speka, w io.Writer, services []serviceView) err
 	}
 	for _, name := range names {
 		m := s.Methods[name]
-		id := methodID(name)
+		displayName := joinURL(prefix, name)
+		id := methodID(displayName)
 
-		params, err := nodeFields(name, "rq", m.Rq)
+		params, err := nodeFields(displayName, "rq", m.Rq)
 		if err != nil {
 			return err
 		}
-		response, err := nodeFields(name, "rs", m.Rs)
+		response, err := nodeFields(displayName, "rs", m.Rs)
 		if err != nil {
 			return err
 		}
 
 		methods = append(methods, methodView{
 			ID:       id,
-			Name:     name,
+			Name:     displayName,
 			Desc:     m.Desc,
 			Params:   params,
 			Response: response,
 			Errors:   m.Errors,
 		})
 		menu = append(menu, menuItem{
-			Text: name,
+			Text: displayName,
 			Href: "#" + id,
 		})
 	}
@@ -104,6 +105,21 @@ func defaultServiceLinks(services map[string]string) []serviceView {
 		})
 	}
 	return links
+}
+
+func joinURL(prefix, path string) string {
+	if prefix == "" {
+		return path
+	}
+
+	joined := prefix
+	if path != "" {
+		joined = strings.TrimRight(prefix, "/") + "/" + strings.TrimLeft(path, "/")
+	}
+	if joined != "" && !strings.HasPrefix(joined, "/") {
+		return "/" + joined
+	}
+	return joined
 }
 
 func htmlFileName(specPath string) string {

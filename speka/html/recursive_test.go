@@ -44,7 +44,7 @@ func TestHtmlDir(t *testing.T) {
 
 	subapi, err := os.ReadFile(filepath.Join(outDir, "subapi.html"))
 	require.NoError(t, err)
-	assert.Contains(t, string(subapi), `/method1`)
+	assert.Contains(t, string(subapi), `/subapi/method1`)
 	assert.False(t, strings.Contains(string(subapi), `href="subapi.html"`))
 }
 
@@ -80,8 +80,66 @@ func TestHtmlDirNestedServices(t *testing.T) {
 	subapi, err := os.ReadFile(filepath.Join(outDir, "subapi.html"))
 	require.NoError(t, err)
 	assert.Contains(t, string(subapi), `href="inner.html"`)
+	assert.Contains(t, string(subapi), `/subapi/inner`)
 
 	inner, err := os.ReadFile(filepath.Join(outDir, "inner.html"))
 	require.NoError(t, err)
-	assert.Contains(t, string(inner), `/ping`)
+	assert.Contains(t, string(inner), `/subapi/inner/ping`)
+}
+
+func TestHtmlDirServiceMethodPrefix(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "api.json5"), []byte(`{
+    services: {
+        "/mod1": "mod1.json5"
+    }
+}`), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "mod1.json5"), []byte(`{
+    methods: {
+        "/a": {
+            rq: { "foo": true },
+            rs: { "bar": 123 }
+        }
+    }
+}`), 0o644))
+
+	g, err := CreateGenerator()
+	require.NoError(t, err)
+
+	outDir := filepath.Join(dir, "out")
+	require.NoError(t, g.HtmlDir(filepath.Join(dir, "api.json5"), outDir))
+
+	mod1, err := os.ReadFile(filepath.Join(outDir, "mod1.html"))
+	require.NoError(t, err)
+	assert.Contains(t, string(mod1), `<h2>/mod1/a</h2>`)
+	assert.Contains(t, string(mod1), `href="#mod1-a"`)
+}
+
+func TestHtmlDirServicePrefixWithoutLeadingSlash(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "api.json5"), []byte(`{
+    services: {
+        "mod1": "mod1.json5"
+    }
+}`), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "mod1.json5"), []byte(`{
+    methods: {
+        "/a": {
+            rq: { "foo": true },
+            rs: { "bar": 123 }
+        }
+    }
+}`), 0o644))
+
+	g, err := CreateGenerator()
+	require.NoError(t, err)
+
+	outDir := filepath.Join(dir, "out")
+	require.NoError(t, g.HtmlDir(filepath.Join(dir, "api.json5"), outDir))
+
+	mod1, err := os.ReadFile(filepath.Join(outDir, "mod1.html"))
+	require.NoError(t, err)
+	assert.Contains(t, string(mod1), `<h2>/mod1/a</h2>`)
+	assert.Contains(t, string(mod1), `href="#mod1-a"`)
+	assert.False(t, strings.Contains(string(mod1), `<h2>mod1/a</h2>`))
 }

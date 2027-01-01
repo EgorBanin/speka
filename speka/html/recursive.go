@@ -21,8 +21,9 @@ func (g *Generator) HtmlDir(specPath, outDir string) error {
 	}
 
 	type job struct {
-		path string
-		html string
+		path   string
+		html   string
+		prefix string
 	}
 
 	htmlByPath := map[string]string{rootAbs: "index.html"}
@@ -52,6 +53,7 @@ func (g *Generator) HtmlDir(specPath, outDir string) error {
 				return fmt.Errorf("filepath.Abs %s: %w", childPath, err)
 			}
 
+			childPrefix := joinURL(cur.prefix, prefix)
 			htmlName, seen := htmlByPath[childAbs]
 			if !seen {
 				htmlName = htmlFileName(childAbs)
@@ -60,11 +62,11 @@ func (g *Generator) HtmlDir(specPath, outDir string) error {
 				}
 				htmlByPath[childAbs] = htmlName
 				pathByHTML[htmlName] = childAbs
-				queue = append(queue, job{path: childAbs, html: htmlName})
+				queue = append(queue, job{path: childAbs, html: htmlName, prefix: childPrefix})
 			}
 
 			links = append(links, serviceView{
-				Prefix: prefix,
+				Prefix: childPrefix,
 				Href:   htmlName,
 			})
 		}
@@ -75,7 +77,7 @@ func (g *Generator) HtmlDir(specPath, outDir string) error {
 			return fmt.Errorf("os.Create %s: %w", outPath, err)
 		}
 
-		err = g.html(s, f, links)
+		err = g.html(s, f, links, cur.prefix)
 		closeErr := f.Close()
 		if err != nil {
 			return fmt.Errorf("html %s: %w", cur.path, err)
